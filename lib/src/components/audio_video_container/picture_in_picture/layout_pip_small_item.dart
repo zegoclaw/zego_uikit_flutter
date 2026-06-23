@@ -49,6 +49,13 @@ class ZegoLayoutPIPSmallItem extends StatefulWidget {
 class _ZegoLayoutPIPSmallItemState extends State<ZegoLayoutPIPSmallItem> {
   late ZegoViewPosition currentPosition;
 
+  /// Drag state for custom pan-based dragging (replaces Draggable).
+  /// Pan gesture automatically merges multi-touch into a single gesture,
+  /// preventing PIP small window splitting caused by Draggable's
+  /// per-pointer feedback widget creation.
+  bool _isDragging = false;
+  Offset _dragPosition = Offset.zero;
+
   Size get designedSize => widget.size ?? Size(190.0.zW, 338.0.zH);
 
   double get designedRatio => 9.0 / 16.0;
@@ -79,27 +86,27 @@ class _ZegoLayoutPIPSmallItemState extends State<ZegoLayoutPIPSmallItem> {
   }
 
   Widget view() {
-    return calculatePosition(
-      child: makeDraggable(
-        child: GestureDetector(
-          onTap: () {
-            widget.onTap(widget.targetUser);
-          },
-          child: AbsorbPointer(
-            absorbing: false,
-            child: calculateSize(
-              user: widget.targetUser,
-              child: ZegoAudioVideoView(
-                user: widget.targetUser,
-                borderRadius: widget.borderRadius ?? 18.0.zR,
-                backgroundBuilder: widget.backgroundBuilder,
-                foregroundBuilder: widget.foregroundBuilder,
-                avatarConfig: widget.avatarConfig,
-              ),
-            ),
+    final content = GestureDetector(
+      onTap: () {
+        widget.onTap(widget.targetUser);
+      },
+      child: AbsorbPointer(
+        absorbing: false,
+        child: calculateSize(
+          user: widget.targetUser,
+          child: ZegoAudioVideoView(
+            user: widget.targetUser,
+            borderRadius: widget.borderRadius ?? 18.0.zR,
+            backgroundBuilder: widget.backgroundBuilder,
+            foregroundBuilder: widget.foregroundBuilder,
+            avatarConfig: widget.avatarConfig,
           ),
         ),
       ),
+    );
+
+    return calculatePosition(
+      child: makeDraggable(child: content),
     );
   }
 
@@ -133,8 +140,18 @@ class _ZegoLayoutPIPSmallItemState extends State<ZegoLayoutPIPSmallItem> {
     }
   }
 
-  /// position container, calculates the coordinates based on current position
+  /// position container, calculates the coordinates based on current position.
+  /// During dragging, uses absolute coordinates instead of anchor positions.
   Widget calculatePosition({required Widget child}) {
+    if (_isDragging) {
+      // During drag: use absolute position from pan gesture
+      return Positioned(
+        left: _dragPosition.dx,
+        top: _dragPosition.dy,
+        child: child,
+      );
+    }
+
     final paddingSpace = widget.margin ??
         EdgeInsets.only(left: 20.zR, top: 50.zR, right: 20.zR, bottom: 30.zR);
 
@@ -167,35 +184,50 @@ class _ZegoLayoutPIPSmallItemState extends State<ZegoLayoutPIPSmallItem> {
     );
   }
 
+  /// Custom drag implementation using GestureDetector + Positioned.
+  /// Pan gesture automatically merges multi-touch into a single gesture,
+  /// preventing PIP small window splitting caused by Draggable's
+  /// per-pointer feedback widget creation.
   Widget makeDraggable({required Widget child}) {
     if (!widget.draggable) {
-      /// not support
       return child;
     }
 
-    return Draggable(
-      feedback: child,
-      childWhenDragging: Container(),
-      onDraggableCanceled: (Velocity velocity, Offset offset) {
-        /// drag finished, update current position
+    return GestureDetector(
+      onPanStart: (details) {
+        final renderBox = context.findRenderObject() as RenderBox;
+        setState(() {
+          _isDragging = true;
+          _dragPosition = renderBox.localToGlobal(Offset.zero);
+        });
+      },
+      onPanUpdate: (details) {
+        setState(() {
+          _dragPosition += details.delta;
+        });
+      },
+      onPanEnd: (details) {
+        /// Drag finished, calculate target position based on final offset
         final size = MediaQuery.of(context).size;
         late ZegoViewPosition targetPosition;
         final centerPos = Offset(size.width / 2, size.height / 2);
-        if (offset.dx < centerPos.dx && offset.dy < centerPos.dy) {
+        if (_dragPosition.dx < centerPos.dx &&
+            _dragPosition.dy < centerPos.dy) {
           targetPosition = ZegoViewPosition.topLeft;
-        } else if (offset.dx >= centerPos.dx && offset.dy < centerPos.dy) {
+        } else if (_dragPosition.dx >= centerPos.dx &&
+            _dragPosition.dy < centerPos.dy) {
           targetPosition = ZegoViewPosition.topRight;
-        } else if (offset.dx < centerPos.dx && offset.dy >= centerPos.dy) {
+        } else if (_dragPosition.dx < centerPos.dx &&
+            _dragPosition.dy >= centerPos.dy) {
           targetPosition = ZegoViewPosition.bottomLeft;
         } else {
           targetPosition = ZegoViewPosition.bottomRight;
         }
 
-        if (targetPosition != currentPosition) {
-          setState(() {
-            currentPosition = targetPosition;
-          });
-        }
+        setState(() {
+          _isDragging = false;
+          currentPosition = targetPosition;
+        });
       },
       child: child,
     );
