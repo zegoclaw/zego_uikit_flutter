@@ -9,7 +9,8 @@
 // ⚠️ Stage 1 status (2026-07-22):
 //   The ZEGO native SDK packages (`zego_express_engine`, `ZegoUIKitReport`) are not yet
 //   published as SPM packages. The targets below are placeholders and will be replaced
-//   with real `.binaryTarget(...)` entries once Stage 2 lands (Q4 2026, owned by Ray).
+//   with real `.binaryTarget(...)` entries once Stage 2 lands (Q4 2026,
+//   owned by ZEGO platform team, coordinated by Ray Zhang).
 //   See ../SPM_MIGRATION.md for the full roadmap.
 //
 import PackageDescription

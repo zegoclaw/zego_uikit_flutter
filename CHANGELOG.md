@@ -1,3 +1,8 @@
+## 2.29.1
+
+- Features
+    - iOS: add Swift Package Manager support (Flutter 3.44+). Stage 1 ships a CocoaPods/SPM dual-track layout; native SDK binary targets (`zego_express_engine`, `ZegoUIKitReport`) are still placeholders and will be wired in Stage 2 (Q4 2026). See `SPM_MIGRATION.md` for the Stage 1/2 roadmap and current limitations.
+
 ## 2.29.0
 
 - Features
