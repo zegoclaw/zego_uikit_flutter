@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'zego_uikit'
-  s.version          = '2.29.0' # zego_uikit:
+  s.version          = '2.29.1' # zego_uikit:
   s.summary          = 'A new Flutter project.'
   s.description      = <<-DESC
 A new Flutter project.
@@ -13,8 +13,10 @@ A new Flutter project.
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'Your Company' => 'email@example.com' }
   s.source           = { :path => '.' }
-  s.source_files = 'Classes/**/*'
-  s.public_header_files = 'Classes/**/*.h'
+  # Migrated to SPM-compatible layout (Sources/<plugin>/).
+  # CocoaPods users still work because the path resolves identically.
+  s.source_files = 'Sources/zego_uikit/**/*'
+  s.public_header_files = 'Sources/zego_uikit/**/*.h'
   s.dependency 'Flutter'
   s.dependency 'zego_express_engine'
   s.dependency 'ZegoUIKitReport', '0.2.10'
